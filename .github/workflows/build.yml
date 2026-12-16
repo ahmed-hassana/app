@@ -6,26 +6,42 @@ on:
       - main
     tags:
       - 'v*'
+
   workflow_dispatch:
+    inputs:
+      version:
+        description: Release version
+        required: false
+        default: '1.0.0'
+        type: string
 
 permissions:
   contents: write
 
 jobs:
+
+  # ==========================================
+  # ANDROID BUILD
+  # ==========================================
   android:
     name: Build Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
     steps:
-      - uses: actions/checkout@v6
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - uses: subosito/flutter-action@v2
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
-      - name: Install dependencies
+      - name: Flutter Version
+        run: flutter --version
+
+      - name: Install Dependencies
         run: flutter pub get
 
       - name: Generate App Icons
@@ -38,34 +54,62 @@ jobs:
       - name: Build Universal APK
         run: flutter build apk --release
 
+      - name: Verify Android APKs
+        run: |
+          APK_DIR="build/app/outputs/flutter-apk"
+
+          if [ ! -d "$APK_DIR" ]; then
+            echo "::error::APK output directory not found"
+            exit 1
+          fi
+
+          if ! compgen -G "$APK_DIR/*.apk" > /dev/null; then
+            echo "::error::No APK files were generated"
+            exit 1
+          fi
+
+          ls -lh "$APK_DIR"/*.apk
+
       - name: Upload Android APKs
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v4
         with:
           name: talvo-android-apks
           path: build/app/outputs/flutter-apk/*.apk
           retention-days: 30
+          if-no-files-found: error
 
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@v2
         with:
           files: build/app/outputs/flutter-apk/*.apk
           generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+
+  # ==========================================
+  # IOS BUILD (UNSIGNED)
+  # ==========================================
   ios:
     name: Build iOS
-    runs-on: macos-15-intel
+    runs-on: macos-latest
     timeout-minutes: 45
 
     steps:
-      - uses: actions/checkout@v6
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - uses: subosito/flutter-action@v2
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
-      - name: Install dependencies
+      - name: Flutter Version
+        run: flutter --version
+
+      - name: Install Dependencies
         run: flutter pub get
 
       - name: Generate App Icons
@@ -75,39 +119,78 @@ jobs:
       - name: Build iOS
         run: flutter build ios --release --no-codesign
 
+      - name: Verify iOS Build
+        run: |
+          IOS_DIR="build/ios/iphoneos"
+
+          if [ ! -d "$IOS_DIR" ]; then
+            echo "::error::iOS build directory not found"
+            exit 1
+          fi
+
+          if [ ! -d "$IOS_DIR/Runner.app" ]; then
+            echo "::error::Runner.app was not generated"
+            exit 1
+          fi
+
+          echo "iOS build generated successfully"
+          ls -lah "$IOS_DIR"
+
       - name: Upload iOS Build
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v4
         with:
           name: talvo-ios-unsigned
           path: build/ios/iphoneos/
           retention-days: 14
           if-no-files-found: error
 
+
+  # ==========================================
+  # WEB BUILD
+  # ==========================================
   web:
     name: Build Web
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
     steps:
-      - uses: actions/checkout@v6
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - uses: subosito/flutter-action@v2
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
-      - name: Install dependencies
+      - name: Flutter Version
+        run: flutter --version
+
+      - name: Install Dependencies
         run: flutter pub get
 
       - name: Build Web
         run: flutter build web --release --base-href /
 
+      - name: Verify Web Build
+        run: |
+          WEB_DIR="build/web"
+
+          if [ ! -f "$WEB_DIR/index.html" ]; then
+            echo "::error::Web index.html was not generated"
+            exit 1
+          fi
+
+          echo "Web build generated successfully"
+          ls -lah "$WEB_DIR"
+
       - name: Upload Web
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v4
         with:
           name: talvo-web
           path: build/web/
           retention-days: 14
+          if-no-files-found: error
 
       - name: Deploy to GitHub Pages
         if: github.ref == 'refs/heads/main'

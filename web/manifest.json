@@ -1,13 +1,16 @@
 {
-    "name": "app",
-    "short_name": "app",
+    "name": "Talvo Management Console",
+    "short_name": "Talvo",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FFFFFF",
     "theme_color": "#2E7BFF",
-    "description": "A new Flutter project.",
+    "description": "لوحة إدارة تالفو للمستلزمات الطبية — اتصال مباشر بالماستر",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
+    "categories": ["business", "productivity", "medical"],
+    "lang": "ar",
+    "dir": "rtl",
     "icons": [
         {
             "src": "icons/Icon-192.png",

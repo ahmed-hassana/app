@@ -6,6 +6,7 @@ import '../core/models.dart';          // ✅ PartyKind
 import '../core/ops_models.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
+import 'inventory.dart';
 import 'parties.dart';
 import 'sheets.dart';
 import 'widgets.dart';
