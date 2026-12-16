@@ -58,12 +58,19 @@ class LiveOpsRepo implements OpsRepo {
 
   List<Object?> _params(String partyType, String type) {
     final p = <Object?>[tenantId];
-    if (type != 'all' && type.isNotEmpty &&
-        type != 'in' && type != 'out') p.add(type);
-    if (partyType != 'all' && partyType.isNotEmpty) p.add(partyType);
+
+    if (type == 'all' || type.isEmpty || type == 'in' || type == 'out') {
+      p.addAll(kCashTypes);
+    } else {
+      p.add(type);
+    }
+
+    if (partyType != 'all' && partyType.isNotEmpty) {
+      p.add(partyType);
+    }
+
     return p;
   }
-
   @override
   Future<DayBook> dayBook(DateTime day,
       {String partyType = 'all', String type = 'all'}) async {
@@ -73,7 +80,8 @@ class LiveOpsRepo implements OpsRepo {
     final opening = await _sum(
       'SELECT COALESCE(SUM(amount),0) FROM treasury_transactions '
       'WHERE tenant_id=? AND is_deleted=0 AND $_cash '
-      'AND date(transaction_date) < date(?)', [t, d]);
+      'AND date(transaction_date) < date(?)',
+      [t, ...kCashTypes, d]);
 
     final w = _filters(partyType, type);
     final p = _params(partyType, type);
@@ -161,21 +169,21 @@ class LiveOpsRepo implements OpsRepo {
     final opening = await _sum(
       'SELECT COALESCE(SUM(amount),0) FROM treasury_transactions '
       'WHERE tenant_id=? AND is_deleted=0 AND $_cash AND date(transaction_date)<date(?)',
-      [t, s]);
+      [t, ...kCashTypes, s]);
 
     final agg = (await api.query(
       'SELECT COALESCE(SUM(CASE WHEN amount>0 THEN amount ELSE 0 END),0) inc,'
       ' COALESCE(SUM(CASE WHEN amount<0 THEN -amount ELSE 0 END),0) outg, COUNT(*) n '
       'FROM treasury_transactions WHERE tenant_id=? AND is_deleted=0 AND $_cash '
       'AND date(transaction_date)>=date(?) AND date(transaction_date)<date(?)',
-      [t, s, e])).first;
+      [t, ...kCashTypes, s, e])).first;
 
     final prev = (await api.query(
       'SELECT COALESCE(SUM(CASE WHEN amount>0 THEN amount ELSE 0 END),0) inc,'
       ' COALESCE(SUM(CASE WHEN amount<0 THEN -amount ELSE 0 END),0) outg '
       'FROM treasury_transactions WHERE tenant_id=? AND is_deleted=0 AND $_cash '
       'AND date(transaction_date)>=date(?) AND date(transaction_date)<date(?)',
-      [t, ps, s])).first;
+      [t, ...kCashTypes, ps, s])).first;
 
     final daily = await api.query(
       'SELECT date(transaction_date) d,'
@@ -185,7 +193,8 @@ class LiveOpsRepo implements OpsRepo {
       '   THEN amount ELSE 0 END),0) col '
       'FROM treasury_transactions WHERE tenant_id=? AND is_deleted=0 AND $_cash '
       'AND date(transaction_date)>=date(?) AND date(transaction_date)<date(?) '
-      'GROUP BY date(transaction_date) ORDER BY d', [t, s, e]);
+      'GROUP BY date(transaction_date) ORDER BY d',
+      [t, ...kCashTypes, s, e]);
 
     final salesDaily = await api.query(
       'SELECT date(invoice_date) d, COUNT(*) c, COALESCE(SUM(total),0) t '
@@ -213,13 +222,15 @@ class LiveOpsRepo implements OpsRepo {
       'SELECT transaction_type k, COALESCE(SUM(ABS(amount)),0) v, COUNT(*) n '
       'FROM treasury_transactions WHERE tenant_id=? AND is_deleted=0 AND $_cash '
       'AND date(transaction_date)>=date(?) AND date(transaction_date)<date(?) '
-      'GROUP BY transaction_type ORDER BY v DESC', [t, s, e]);
+      'GROUP BY transaction_type ORDER BY v DESC',
+      [t, ...kCashTypes, s, e]);
 
     final byParty = await api.query(
       'SELECT party_type k, COALESCE(SUM(amount),0) v FROM treasury_transactions '
       'WHERE tenant_id=? AND is_deleted=0 AND $_cash '
       'AND date(transaction_date)>=date(?) AND date(transaction_date)<date(?) '
-      'GROUP BY party_type', [t, s, e]);
+      'GROUP BY party_type',
+      [t, ...kCashTypes, s, e]);
 
     final txns = await api.query(
       'SELECT tt.*, $_partyName party_name,'
@@ -227,7 +238,8 @@ class LiveOpsRepo implements OpsRepo {
       'FROM treasury_transactions tt WHERE tt.tenant_id=? AND tt.is_deleted=0 '
       'AND ${inList('tt.transaction_type', kCashTypes)} '
       'AND date(tt.transaction_date)>=date(?) AND date(tt.transaction_date)<date(?) '
-      'ORDER BY tt.transaction_date DESC LIMIT 300', [t, s, e]);
+      'ORDER BY tt.transaction_date DESC LIMIT 300',
+      [t, ...kCashTypes, s, e]);
 
     final purchTotal = await _sum(
       'SELECT COALESCE(SUM(total),0) FROM purchase_invoices '

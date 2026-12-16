@@ -59,7 +59,8 @@ class LiveRepo implements TalvoRepo {
 
     final treasury = await _scalar(
       'SELECT COALESCE(SUM(amount),0) FROM treasury_transactions '
-      'WHERE tenant_id=? AND is_deleted=0 AND $_cash', [t]);
+      'WHERE tenant_id=? AND is_deleted=0 AND $_cash',
+      [t, ...kCashTypes]);
 
     final todayRow = (await api.query(
       'SELECT COUNT(*) c, COALESCE(SUM(total),0) t, COALESCE(SUM(paid),0) p, '
@@ -130,7 +131,7 @@ class LiveRepo implements TalvoRepo {
       ' COALESCE(SUM(CASE WHEN amount<0 THEN -amount ELSE 0 END),0) o '
       'FROM treasury_transactions WHERE tenant_id=? AND is_deleted=0 AND $_cash '
       'AND date(transaction_date)>=date(?) GROUP BY date(transaction_date) ORDER BY d',
-      [t, iso(since)]);
+      [t, ...kCashTypes, iso(since)]);
 
     final sm = {for (final r in salesSeries) r['d'].toString().substring(0, 10): r};
     final cm = {for (final r in cashSeries) r['d'].toString().substring(0, 10): r};
@@ -180,7 +181,8 @@ class LiveRepo implements TalvoRepo {
       " ELSE 'عام' END party_name "
       'FROM treasury_transactions tt WHERE tt.tenant_id=? AND tt.is_deleted=0 AND '
       '${inList('tt.transaction_type', kCashTypes)} '
-      'ORDER BY tt.transaction_date DESC LIMIT 8', [t]);
+      'ORDER BY tt.transaction_date DESC LIMIT 8',
+      [t, ...kCashTypes]);
 
     return Overview(
       treasury: treasury,
@@ -519,15 +521,23 @@ class LiveRepo implements TalvoRepo {
   Future<List<Txn>> transactions({String type = 'all', int limit = 80}) async {
     final w = <String>['tt.tenant_id=?', 'tt.is_deleted=0'];
     final p = <Object?>[tenantId];
+
     if (type == 'all') {
       w.add(inList('tt.transaction_type', kCashTypes));
+      p.addAll(kCashTypes);
     } else if (type == 'in') {
-      w.add(inList('tt.transaction_type', kCashTypes)); w.add('tt.amount>0');
+      w.add(inList('tt.transaction_type', kCashTypes));
+      w.add('tt.amount>0');
+      p.addAll(kCashTypes);
     } else if (type == 'out') {
-      w.add(inList('tt.transaction_type', kCashTypes)); w.add('tt.amount<0');
+      w.add(inList('tt.transaction_type', kCashTypes));
+      w.add('tt.amount<0');
+      p.addAll(kCashTypes);
     } else {
-      w.add('tt.transaction_type=?'); p.add(type);
+      w.add('tt.transaction_type=?');
+      p.add(type);
     }
+
     final rows = await api.query(
       'SELECT tt.*, CASE tt.party_type '
       " WHEN 'customer' THEN (SELECT name FROM customers WHERE id=tt.party_id) "
@@ -535,7 +545,10 @@ class LiveRepo implements TalvoRepo {
       " WHEN 'employee' THEN (SELECT full_name FROM employees WHERE id=tt.party_id) "
       " ELSE 'عام' END party_name "
       'FROM treasury_transactions tt WHERE ${w.join(' AND ')} '
-      'ORDER BY tt.transaction_date DESC LIMIT ?', [...p, limit]);
+      'ORDER BY tt.transaction_date DESC LIMIT ?',
+      [...p, limit],
+    );
+
     return rows.map(Txn.fromMap).toList();
   }
 
