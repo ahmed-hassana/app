@@ -575,7 +575,8 @@ class LiveRepo implements TalvoRepo {
       'FROM treasury_transactions WHERE tenant_id=? AND is_deleted=0 AND '
       '${inList('transaction_type', kCashTypes)} '
       'AND date(transaction_date) BETWEEN date(?) AND date(?) '
-      'GROUP BY date(transaction_date) ORDER BY d', [t, iso(f), iso(e)]);
+      'GROUP BY date(transaction_date) ORDER BY d',
+      [t, ...kCashTypes, iso(f), iso(e)]);
 
     final purch = await api.query(
       'SELECT date(invoice_date) d, COALESCE(SUM(total),0) t FROM purchase_invoices '
@@ -627,11 +628,12 @@ class LiveRepo implements TalvoRepo {
     }
 
     final byType = await api.query(
-      'SELECT transaction_type label, COALESCE(SUM(ABS(amount)),0) v, COUNT(*) n '
+      'SELECT transaction_type k, COALESCE(SUM(ABS(amount)),0) v, COUNT(*) n '
       'FROM treasury_transactions WHERE tenant_id=? AND is_deleted=0 AND '
       '${inList('transaction_type', kCashTypes)} '
       'AND date(transaction_date) BETWEEN date(?) AND date(?) '
-      'GROUP BY transaction_type ORDER BY v DESC', [t, iso(f), iso(e)]);
+      'GROUP BY transaction_type ORDER BY v DESC',
+      [t, ...kCashTypes, iso(f), iso(e)]);
 
     final topP = await api.query(
       'SELECT p.name label, COALESCE(SUM(i.total),0) v, COALESCE(SUM(i.quantity),0) q '

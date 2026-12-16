@@ -31,21 +31,21 @@ flutter_launcher_icons:
   ios: true
   image_path: "assets/brand/talvo_app.png"
   min_sdk_android: 21
-  adaptive_icon_background: "#070B16"
+  adaptive_icon_background: "#FFFFFF"
   adaptive_icon_foreground: "assets/brand/talvo_app.png"
   remove_alpha_ios: true
   web:
     generate: true
     image_path: "assets/brand/talvo_app.png"
-    background_color: "#070B16"
+    background_color: "#FFFFFF"
     theme_color: "#2E7BFF"
 
 flutter_native_splash:
-  color: "#070B16"
+  color: "#FFFFFF"
   image: "assets/brand/talvo_app.png"
   android: true
   ios: true
   web: true
   android_12:
     image: "assets/brand/talvo_app.png"
-    color: "#070B16"
+    color: "#FFFFFF"

@@ -8,7 +8,8 @@ import '../core/theme.dart';
 import 'widgets.dart';
 
 class InventoryScreen extends StatefulWidget {
-  const InventoryScreen({super.key});
+  final String initialSearch;
+  const InventoryScreen({super.key, this.initialSearch = ''});
   @override
   State<InventoryScreen> createState() => _InventoryScreenState();
 }
@@ -27,14 +28,27 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
   @override
   void initState() {
     super.initState();
+
+    if (widget.initialSearch.isNotEmpty) {
+      _search.text = widget.initialSearch;
+      _q.search = widget.initialSearch;
+    }
+
     _tf = context.read<Session>().repo!.tiers();
+
     _tf.then((t) {
       if (t.isNotEmpty && mounted) {
-        setState(() { _tierId = t.first.id; _tierPercent = t.first.percent; });
+        setState(() {
+          _tierId = t.first.id;
+          _tierPercent = t.first.percent;
+        });
       }
     });
-    _loadP(); _loadB();
+
+    _loadP();
+    _loadB();
   }
+
   @override
   void dispose() { _tab.dispose(); _search.dispose(); super.dispose(); }
 

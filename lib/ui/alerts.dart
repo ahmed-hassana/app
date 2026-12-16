@@ -156,9 +156,20 @@ class _AlertsScreenState extends State<AlertsScreen> {
       case 'customer':
         openParty(context, PartyKind.customer, a.refId!);
         break;
+      case 'product':
+        // ✅ فتح صفحة المخزون مع بحث تلقائي باسم المنتج
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => InventoryScreen(initialSearch: a.title),
+          ),
+        );
+        break;
       default:
-        Navigator.push(context,
-            MaterialPageRoute(builder: (_) => const PartiesScreen()));
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const PartiesScreen()),
+        );
     }
   }
 }

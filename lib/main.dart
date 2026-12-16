@@ -17,7 +17,7 @@ void main() {
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
-    systemNavigationBarColor: Color(0xFF070B16),
+    systemNavigationBarColor: Color(0xFFFFFFFF),
     systemNavigationBarIconBrightness: Brightness.light,
   ));
 
@@ -117,7 +117,7 @@ class _BootSplashState extends State<BootSplash>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF070B16),
+      backgroundColor: const Color(0xFFFFFFFF),
       body: Center(
         child: AnimatedBuilder(
           animation: _c,

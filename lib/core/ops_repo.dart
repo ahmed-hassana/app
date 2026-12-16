@@ -112,7 +112,8 @@ class LiveOpsRepo implements OpsRepo {
 
     final rets = await _sum(
       'SELECT COALESCE(SUM(total_amount),0) FROM sales_returns '
-      'WHERE tenant_id=? AND is_deleted=0 AND date(return_date)=date(?)', [t, d]);
+      'WHERE tenant_id=? AND is_deleted=0 AND date(return_date)=date(?)',
+      [t, iso(dayOnly(DateTime.now()))]);
 
     final collect = await _sum(
       'SELECT COALESCE(SUM(amount),0) FROM treasury_transactions '
