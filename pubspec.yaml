@@ -1,0 +1,51 @@
+name: talvo_mobile
+description: Talvo Management Console
+publish_to: 'none'
+version: 1.1.0+2
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  http: ^1.2.0
+  provider: ^6.1.2
+  shared_preferences: ^2.2.0
+  intl: any
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.1
+  flutter_native_splash: ^2.4.1
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/brand/
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/brand/talvo_app.png"
+  min_sdk_android: 21
+  adaptive_icon_background: "#070B16"
+  adaptive_icon_foreground: "assets/brand/talvo_app.png"
+  remove_alpha_ios: true
+  web:
+    generate: true
+    image_path: "assets/brand/talvo_app.png"
+    background_color: "#070B16"
+    theme_color: "#2E7BFF"
+
+flutter_native_splash:
+  color: "#070B16"
+  image: "assets/brand/talvo_app.png"
+  android: true
+  ios: true
+  web: true
+  android_12:
+    image: "assets/brand/talvo_app.png"
+    color: "#070B16"
