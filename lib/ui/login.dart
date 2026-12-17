@@ -148,7 +148,7 @@ class _LoginScreenState extends State<LoginScreen>
                           style: T.ts(12.5, w: FontWeight.w800)),
                       const SizedBox(height: 6),
                       Text(
-                          'مثال: BR-10-FC126537 · أو 32 حرف · أو https://xxx.trycloudflare.com',
+                          'مثال: BR-XX-XXXXXXXX · أو 32 حرف · أو https://xxx.trycloudflare.com',
                           style:
                               T.ts(10.5, c: T.faint, w: FontWeight.w600)),
                       const SizedBox(height: 12),
