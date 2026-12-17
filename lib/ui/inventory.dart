@@ -6,6 +6,7 @@ import '../core/models.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
 import 'widgets.dart';
+import 'export_products.dart';
 
 class InventoryScreen extends StatefulWidget {
   final String initialSearch;
@@ -154,15 +155,14 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                     const SizedBox(width: 7),
                     GestureDetector(
                       onTap: () {
-                        final csv = toCsv(
-                          ['الكود', 'الصنف', 'الكمية', 'الحد الأدنى', 'سعر الشراء',
-                           'سعر البيع', 'سعر الجمهور', 'قيمة المخزون', 'الموقع'],
-                          p.items.map((e) => [e.code, e.name, e.quantity, e.minQty,
-                              e.purchasePrice, e.sellingAt(_tierPercent), e.publicPrice,
-                              e.stockValue, e.location]).toList());
-                        copyExport(context, csv, 'products.csv');
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const ExportProductsScreen(),
+                          ),
+                        );
                       },
-                      child: const Pill('تصدير', T.mint, icon: Icons.table_view_rounded)),
+                      child: const Pill('📥 تصدير', T.mint, icon: Icons.download_rounded)),
                   ]),
                   const SizedBox(height: 11),
                   for (final pr in p.items) _productCard(pr),
