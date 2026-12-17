@@ -11,6 +11,12 @@ pluginManagement {
     includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")
 
     repositories {
+        // Google's Maven Central mirror first: hosted runners get HTTP 429 from Central,
+        // and Gradle treats a failed repository as fatal instead of falling through.
+        maven {
+            name = "mavenCentralMirror"
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+        }
         google()
         mavenCentral()
         gradlePluginPortal()
