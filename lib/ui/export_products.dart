@@ -14,6 +14,8 @@ import '../core/session.dart';
 import '../core/theme.dart';
 import 'widgets.dart';
 
+/// شاشة تصدير المنتجات — Excel / PDF
+/// اختيار الأعمدة + شريحة الربح + تنسيق احترافي
 class ExportProductsScreen extends StatefulWidget {
   const ExportProductsScreen({super.key});
   @override
@@ -116,21 +118,21 @@ class _ExportProductsScreenState extends State<ExportProductsScreen> {
                       _checkTile(
                         'اسم المنتج',
                         _colName,
-                        (v) => setState(() => _colName = v),
+                        (v) => setState(() => _colName = v ?? false), // ✅ الإصلاح هنا
                         Icons.label_rounded,
                         T.azure,
                       ),
                       _checkTile(
                         'سعر البيع (حسب الشريحة)',
                         _colSellPrice,
-                        (v) => setState(() => _colSellPrice = v),
+                        (v) => setState(() => _colSellPrice = v ?? false), // ✅ الإصلاح هنا
                         Icons.sell_rounded,
                         T.mint,
                       ),
                       _checkTile(
                         'سعر الجمهور',
                         _colPublicPrice,
-                        (v) => setState(() => _colPublicPrice = v),
+                        (v) => setState(() => _colPublicPrice = v ?? false), // ✅ الإصلاح هنا
                         Icons.storefront_rounded,
                         T.violet,
                       ),
@@ -270,7 +272,7 @@ class _ExportProductsScreenState extends State<ExportProductsScreen> {
         ],
       ),
       value: value,
-      onChanged: onChanged,  // ✅ الآن النوع متطابق
+      onChanged: onChanged,
       activeColor: color,
       dense: true,
       controlAffinity: ListTileControlAffinity.leading,
@@ -433,11 +435,9 @@ class _ExportProductsScreenState extends State<ExportProductsScreen> {
         : _tiers.firstWhere((t) => t.id == _selectedTierId,
             orElse: () => _tiers.first).name;
 
-    // ✅ تحميل خط عربي (باستخدام خط النظام)
-    // ملاحظة: لو الخط مش شغال، هنستخدم خط افتراضي
+    // ✅ تحميل خط عربي
     pw.Font? arabicFont;
     try {
-      // محاولة تحميل خط من أصول فلاتر
       final fontData = await rootBundle.load('packages/cupertino_icons/assets/CupertinoIcons.ttf');
       arabicFont = pw.Font.ttf(fontData);
     } catch (_) {
@@ -447,7 +447,7 @@ class _ExportProductsScreenState extends State<ExportProductsScreen> {
     final defaultStyle = pw.TextStyle(
       font: arabicFont,
       fontSize: 9,
-      fontWeight: pw.FontWeight.bold, // ✅ خط غليظ
+      fontWeight: pw.FontWeight.bold,
     );
 
     final headerStyle = pw.TextStyle(
@@ -457,7 +457,6 @@ class _ExportProductsScreenState extends State<ExportProductsScreen> {
       color: PdfColors.white,
     );
 
-    // ✅ بناء الجدول
     final tableHeaders = <String>[
       if (_colName) 'اسم المنتج',
       if (_colSellPrice) 'سعر البيع',
@@ -466,7 +465,7 @@ class _ExportProductsScreenState extends State<ExportProductsScreen> {
 
     final tableData = _products.map((p) {
       return <String>[
-        if (_colName) p.name, // ✅ الاسم كامل بدون كسر
+        if (_colName) p.name,
         if (_colSellPrice) money(_calcSellPrice(p), symbol: false),
         if (_colPublicPrice) money(p.publicPrice, symbol: false),
       ];
@@ -476,7 +475,7 @@ class _ExportProductsScreenState extends State<ExportProductsScreen> {
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(20),
-        textDirection: pw.TextDirection.rtl, // ✅ RTL للعربي
+        textDirection: pw.TextDirection.rtl,
         header: (ctx) => pw.Container(
           padding: const pw.EdgeInsets.only(bottom: 10),
           decoration: const pw.BoxDecoration(
@@ -517,7 +516,6 @@ class _ExportProductsScreenState extends State<ExportProductsScreen> {
           ),
         ),
         build: (ctx) => [
-          // ✅ معلومات التصدير
           pw.Container(
             margin: const pw.EdgeInsets.only(bottom: 15),
             padding: const pw.EdgeInsets.all(10),
@@ -536,18 +534,16 @@ class _ExportProductsScreenState extends State<ExportProductsScreen> {
             ),
           ),
 
-          // ✅ الجدول
           pw.Table(
             border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
             columnWidths: {
-              if (_colName) 0: const pw.FlexColumnWidth(3), // ✅ عمود الاسم أعرض
+              if (_colName) 0: const pw.FlexColumnWidth(3),
               if (_colSellPrice) (_colName ? 1 : 0): const pw.FlexColumnWidth(1),
               if (_colPublicPrice)
                   (_colName && _colSellPrice ? 2 : (_colName || _colSellPrice ? 1 : 0)):
                       const pw.FlexColumnWidth(1),
             },
             children: [
-              // ✅ رأس الجدول
               pw.TableRow(
                 decoration: const pw.BoxDecoration(color: PdfColors.blue800),
                 children: tableHeaders
@@ -559,7 +555,6 @@ class _ExportProductsScreenState extends State<ExportProductsScreen> {
                         ))
                     .toList(),
               ),
-              // ✅ صفوف البيانات
               ...tableData.asMap().entries.map((entry) {
                 final idx = entry.key;
                 final row = entry.value;
@@ -580,12 +575,12 @@ class _ExportProductsScreenState extends State<ExportProductsScreen> {
                           : pw.Alignment.center,
                       child: pw.Text(
                         cellValue,
-                        maxLines: 1, // ✅ سطر واحد بدون كسر
-                        overflow: pw.TextOverflow.clip, // ✅ بدون نقاط (...)
+                        maxLines: 1,
+                        overflow: pw.TextOverflow.clip,
                         style: pw.TextStyle(
                           font: arabicFont,
-                          fontSize: isName ? 8.5 : 9, // ✅ خط صغير
-                          fontWeight: pw.FontWeight.bold, // ✅ غليظ (B)
+                          fontSize: isName ? 8.5 : 9,
+                          fontWeight: pw.FontWeight.bold,
                           color: isPrice ? PdfColors.blue900 : PdfColors.black,
                         ),
                       ),
@@ -611,12 +606,10 @@ class _ExportProductsScreenState extends State<ExportProductsScreen> {
       final pdf = await _buildPDF();
       final bytes = await pdf.save();
 
-      // ✅ حفظ الملف
       final dir = await getApplicationDocumentsDirectory();
       final file = File('${dir.path}/products_export.pdf');
       await file.writeAsBytes(bytes);
 
-      // ✅ مشاركة الملف
       await Share.shareXFiles(
         [XFile(file.path)],
         subject: 'تصدير المنتجات PDF',
