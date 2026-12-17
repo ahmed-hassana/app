@@ -14,8 +14,6 @@ import '../core/session.dart';
 import '../core/theme.dart';
 import 'widgets.dart';
 
-/// شاشة تصدير المنتجات — Excel / PDF
-/// اختيار الأعمدة + شريحة الربح + تنسيق احترافي
 class ExportProductsScreen extends StatefulWidget {
   const ExportProductsScreen({super.key});
   @override
@@ -261,7 +259,7 @@ class _ExportProductsScreenState extends State<ExportProductsScreen> {
     );
   }
 
-  Widget _checkTile(String label, bool value, ValueChanged<bool> onChanged,
+  Widget _checkTile(String label, bool value, ValueChanged<bool?> onChanged,
       IconData icon, Color color) {
     return CheckboxListTile(
       title: Row(
@@ -272,7 +270,7 @@ class _ExportProductsScreenState extends State<ExportProductsScreen> {
         ],
       ),
       value: value,
-      onChanged: onChanged,
+      onChanged: onChanged,  // ✅ الآن النوع متطابق
       activeColor: color,
       dense: true,
       controlAffinity: ListTileControlAffinity.leading,
