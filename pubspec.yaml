@@ -18,7 +18,7 @@ dependencies:
   flutter_web_plugins:
     sdk: flutter
   pdf: ^3.10.8
-  share_plus: ^7.0.0
+  share_plus: ^10.0.0
   printing: ^5.11.1
   path_provider: ^2.1.1
   open_filex: ^4.3.4
