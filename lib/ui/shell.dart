@@ -5,7 +5,7 @@ import '../core/fmt.dart';
 import '../core/local.dart';
 import '../core/models.dart';
 import '../core/net.dart';
-import '../core/ops_models.dart';
+import '../core/notifications.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
 import 'alerts.dart';
@@ -14,6 +14,7 @@ import 'dashboard.dart';
 import 'hub.dart';
 import 'inventory.dart';
 import 'invoices.dart';
+import 'notifications_screen.dart';
 import 'reports.dart';
 import 'settings.dart';
 import 'treasury.dart';
@@ -88,6 +89,33 @@ class _ShellState extends State<Shell> {
         actions: [
           IconButton(tooltip: 'بحث شامل', onPressed: _search,
               icon: const Icon(Icons.search_rounded, size: 21)),
+
+          // ✅ الإشعارات (النظام) — عدّاد غير المقروء
+          Consumer<EvStore>(
+            builder: (_, ev, __) {
+              final n = ev.unread;
+              return Stack(alignment: Alignment.center, children: [
+                IconButton(
+                  tooltip: 'الإشعارات',
+                  onPressed: () => Navigator.push(context,
+                      MaterialPageRoute(
+                          builder: (_) => const NotificationsScreen())),
+                  icon: const Icon(Icons.notifications_rounded, size: 21)),
+                if (n > 0)
+                  Positioned(top: 7, left: 5,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 5, vertical: 1),
+                      decoration: BoxDecoration(color: T.coral,
+                          borderRadius: BorderRadius.circular(9)),
+                      child: Text(n > 99 ? '99+' : '$n',
+                          style: T.ts(9, w: FontWeight.w900, c: Colors.white)),
+                    )),
+              ]);
+            },
+          ),
+
+          // ✅ التنبيهات (التحليلية) — عدّاد الحرج
           Stack(alignment: Alignment.center, children: [
             IconButton(
               tooltip: 'التنبيهات',
@@ -96,15 +124,16 @@ class _ShellState extends State<Shell> {
                     MaterialPageRoute(builder: (_) => const AlertsScreen()));
                 _loadAlerts();
               },
-              icon: const Icon(Icons.notifications_rounded, size: 21)),
+              icon: const Icon(Icons.warning_amber_rounded, size: 21)),
             if (_alertCount > 0)
-              Positioned(top: 8, left: 6,
+              Positioned(top: 7, left: 5,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                  decoration: BoxDecoration(color: T.coral,
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 5, vertical: 1),
+                  decoration: BoxDecoration(color: T.amber,
                       borderRadius: BorderRadius.circular(9)),
                   child: Text('$_alertCount',
-                      style: T.ts(9, w: FontWeight.w900, c: Colors.white)),
+                      style: T.ts(9, w: FontWeight.w900, c: Colors.black)),
                 )),
           ]),
           const SizedBox(width: 4),
@@ -156,9 +185,10 @@ class _ShellState extends State<Shell> {
     final local = context.watch<LocalStore>();
     final views = local.views;
     final quick = <(IconData, String, Widget)>[
+      (Icons.notifications_active_rounded, 'مركز الإشعارات', const NotificationsScreen()),
       (Icons.account_balance_wallet_rounded, 'الخزينة والجارد', const TreasuryScreen()),
       (Icons.analytics_rounded, 'التقارير المتقدمة', const ReportsScreen()),
-      (Icons.notifications_active_rounded, 'مركز التنبيهات', const AlertsScreen()),
+      (Icons.warning_amber_rounded, 'مركز التنبيهات', const AlertsScreen()),
       (Icons.settings_rounded, 'الإعدادات والتشخيص', const SettingsScreen()),
     ];
     return Drawer(
@@ -315,7 +345,7 @@ class _ShellState extends State<Shell> {
             icon: const Icon(Icons.logout_rounded, size: 18),
             label: const Text('تسجيل الخروج')),
           const SizedBox(height: 12),
-          Center(child: Text('Talvo Console · v1.1.0',
+          Center(child: Text('Talvo Console · v1.3.0',
               style: T.ts(10, c: T.faint, w: FontWeight.w700))),
         ]),
       ),

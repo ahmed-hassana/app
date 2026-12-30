@@ -6,9 +6,11 @@ import 'core/brand.dart';
 import 'core/local.dart';
 import 'core/net.dart';
 import 'core/net_config.dart';
+import 'core/notifications.dart';
 import 'core/secure_storage.dart';
 import 'core/session.dart';
 import 'core/theme.dart';
+import 'core/watcher.dart';
 import 'ui/charts.dart';
 import 'ui/login.dart';
 import 'ui/shell.dart';
@@ -25,23 +27,46 @@ void main() {
   final session = Session();
   final local = LocalStore();
   final net = NetMonitor(session);
+  final events = EvStore();
 
-  runApp(TalvoApp(session: session, local: local, net: net));
+  runApp(TalvoApp(
+      session: session, local: local, net: net, events: events));
 
   // التهيئة في الخلفية — شاشة البداية تظهر لحد ما تخلص
   () async {
     await NetConfig.load();
-    await Future.wait([session.bootstrap(), local.load()]);
-    // ✅ محاولة تسجيل دخول تلقائي لو "تذكرني" مفعّل
+    await Future.wait([
+      session.bootstrap(),
+      local.load(),
+      events.load(),
+    ]);
+
+    // ✅ تهيئة الإشعارات + الإذن + المهمة الخلفية
+    await NotifService.init(evStore: events);
+    await NotifService.requestPermission();
+    await NotifService.registerBackground();
+
     await _tryAutoLogin(session);
+
+    // ✅ بدء المراقبة لو مسجّل دخول حقيقي
+    if (session.signedIn && !session.demo) {
+      EventWatcher.startForeground(events);
+    }
+
+    // ✅ تشغيل/إيقاف المراقبة مع تغيّر حالة الدخول
+    session.addListener(() {
+      if (session.signedIn && !session.demo) {
+        EventWatcher.startForeground(events);
+      } else {
+        EventWatcher.stop();
+      }
+    });
   }();
 }
 
-/// ✅ تسجيل دخول تلقائي صامت — لو記住ني + كود فرع + بيانات محفوظة
+/// تسجيل دخول تلقائي صامت — لو "تذكرني" + كود فرع + بيانات محفوظة
 Future<void> _tryAutoLogin(Session session) async {
-  // لو déjà connecté (من bootstrap) → مش محتاج
   if (session.signedIn) return;
-
   try {
     final remember = await SecureStorage.getRememberMe();
     if (!remember) return;
@@ -50,14 +75,11 @@ Future<void> _tryAutoLogin(Session session) async {
     final creds = await SecureStorage.getCredentials();
     if (branch == null || branch.isEmpty || creds == null) return;
 
-    // فحص السيرفر (هيحفظ الـ URL تلقائياً)
     await session.probe(branch);
-    // تسجيل الدخول
     await session.signIn(creds['username']!, creds['password']!);
     debugPrint('✅ Auto-login successful');
   } catch (e) {
     debugPrint('⚠️ Auto-login failed (user will login manually): $e');
-    // لو فشل → المستخدم يسجل يدوي — طبيعي جداً
   }
 }
 
@@ -65,11 +87,13 @@ class TalvoApp extends StatelessWidget {
   final Session session;
   final LocalStore local;
   final NetMonitor net;
+  final EvStore events;
   const TalvoApp({
     super.key,
     required this.session,
     required this.local,
     required this.net,
+    required this.events,
   });
 
   @override
@@ -79,6 +103,7 @@ class TalvoApp extends StatelessWidget {
         ChangeNotifierProvider.value(value: session),
         ChangeNotifierProvider.value(value: local),
         ChangeNotifierProvider.value(value: net),
+        ChangeNotifierProvider.value(value: events),
       ],
       child: Consumer<Session>(
         builder: (ctx, s, _) {
@@ -172,7 +197,7 @@ class _BootSplashState extends State<BootSplash>
                       minHeight: 3,
                       backgroundColor: T.line.withOpacity(.5),
                       valueColor: AlwaysStoppedAnimation(
-                        Color.lerp(T.azure, T.mint, v)!),
+                          Color.lerp(T.azure, T.mint, v)!),
                     ),
                   ),
                 ),
