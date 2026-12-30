@@ -6,6 +6,7 @@ import 'core/brand.dart';
 import 'core/local.dart';
 import 'core/net.dart';
 import 'core/net_config.dart';
+import 'core/secure_storage.dart';
 import 'core/session.dart';
 import 'core/theme.dart';
 import 'ui/charts.dart';
@@ -31,7 +32,33 @@ void main() {
   () async {
     await NetConfig.load();
     await Future.wait([session.bootstrap(), local.load()]);
+    // ✅ محاولة تسجيل دخول تلقائي لو "تذكرني" مفعّل
+    await _tryAutoLogin(session);
   }();
+}
+
+/// ✅ تسجيل دخول تلقائي صامت — لو記住ني + كود فرع + بيانات محفوظة
+Future<void> _tryAutoLogin(Session session) async {
+  // لو déjà connecté (من bootstrap) → مش محتاج
+  if (session.signedIn) return;
+
+  try {
+    final remember = await SecureStorage.getRememberMe();
+    if (!remember) return;
+
+    final branch = await SecureStorage.getBranchCode();
+    final creds = await SecureStorage.getCredentials();
+    if (branch == null || branch.isEmpty || creds == null) return;
+
+    // فحص السيرفر (هيحفظ الـ URL تلقائياً)
+    await session.probe(branch);
+    // تسجيل الدخول
+    await session.signIn(creds['username']!, creds['password']!);
+    debugPrint('✅ Auto-login successful');
+  } catch (e) {
+    debugPrint('⚠️ Auto-login failed (user will login manually): $e');
+    // لو فشل → المستخدم يسجل يدوي — طبيعي جداً
+  }
 }
 
 class TalvoApp extends StatelessWidget {
@@ -131,15 +158,11 @@ class _BootSplashState extends State<BootSplash>
                   child: const BrandLogo(size: 140),
                 ),
                 const SizedBox(height: 28),
-                Text(
-                  'Talvo',
-                  style: T.ts(14, c: T.cyan, w: FontWeight.w900),
-                ),
+                Text('Talvo',
+                    style: T.ts(14, c: T.cyan, w: FontWeight.w900)),
                 const SizedBox(height: 6),
-                Text(
-                  'نظام إدارة المستلزمات الطبية',
-                  style: T.ts(11, c: T.dim, w: FontWeight.w600),
-                ),
+                Text('نظام إدارة المستلزمات الطبية',
+                    style: T.ts(11, c: T.dim, w: FontWeight.w600)),
                 const SizedBox(height: 24),
                 SizedBox(
                   width: 140,
@@ -149,16 +172,13 @@ class _BootSplashState extends State<BootSplash>
                       minHeight: 3,
                       backgroundColor: T.line.withOpacity(.5),
                       valueColor: AlwaysStoppedAnimation(
-                        Color.lerp(T.azure, T.mint, v)!,
-                      ),
+                        Color.lerp(T.azure, T.mint, v)!),
                     ),
                   ),
                 ),
                 const SizedBox(height: 14),
-                Text(
-                  'جاري تحميل النظام…',
-                  style: T.ts(11, c: T.faint, w: FontWeight.w700),
-                ),
+                Text('جاري تحميل النظام…',
+                    style: T.ts(11, c: T.faint, w: FontWeight.w700)),
               ],
             );
           },
