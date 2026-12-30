@@ -46,3 +46,11 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+# Android Release Signing - NEVER COMMIT THESE FILES
+/android/key.properties
+/android/app/*.keystore
+/android/app/*.jks
+
+# Temporary signing files in project root
+/talvo-release.keystore
+/talvo-key-base64.txt
