@@ -136,10 +136,6 @@ jobs:
       - name: Build Universal APK
         run: flutter build apk --release
 
-
-      - name: Build Universal APK
-        run: flutter build apk --release
-
       - name: Verify Android APKs
         run: |
           APK_DIR="build/app/outputs/flutter-apk"
@@ -266,12 +262,11 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
-
   # ==========================================
-  # WEB BUILD
+  # WEB BUILD & VERCEL DEPLOYMENT
   # ==========================================
   web:
-    name: Build Web
+    name: Build and Deploy Web
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -291,6 +286,7 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
+      # Build Flutter Web on GitHub Actions
       - name: Build Web
         run: flutter build web --release --base-href /
 
@@ -303,9 +299,45 @@ jobs:
             exit 1
           fi
 
+          if [ ! -f "$WEB_DIR/main.dart.js" ]; then
+            echo "::error::Flutter JavaScript was not generated"
+            exit 1
+          fi
+
           echo "Web build generated successfully"
           ls -lah "$WEB_DIR"
 
+      # Prepare Vercel static deployment
+      - name: Prepare Vercel Output
+        run: |
+          mkdir -p .vercel/output/static
+          cp -R build/web/. .vercel/output/static/
+
+          cat > .vercel/output/config.json << 'EOF'
+          {
+            "version": 3,
+            "routes": [
+              {
+                "handle": "filesystem"
+              }
+            ]
+          }
+          EOF
+
+      # Install Vercel CLI
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      # Deploy prebuilt Flutter Web to Vercel
+      - name: Deploy to Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN"
+
+      # Keep a downloadable copy on GitHub
       - name: Upload Web
         uses: actions/upload-artifact@v4
         with:
@@ -313,11 +345,3 @@ jobs:
           path: build/web/
           retention-days: 14
           if-no-files-found: error
-
-      - name: Deploy to GitHub Pages
-        if: github.ref == 'refs/heads/main'
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: build/web
-          publish_branch: gh-pages
