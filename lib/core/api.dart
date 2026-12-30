@@ -3,12 +3,14 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'net_config.dart';
+import 'secure_storage.dart';
 
 class ApiException implements Exception {
   final String message;
   final bool network;
   final int? status;
-  ApiException(this.message, {this.network = false, this.status});
+  final bool fromCache;
+  ApiException(this.message, {this.network = false, this.status, this.fromCache = false});
   @override
   String toString() => message;
 }
@@ -33,6 +35,9 @@ class ApiClient {
   String? token;
   final http.Client _http = http.Client();
   static const cloudApi = 'https://talvo-api.vercel.app';
+
+  /// آخر استعلام رجع من الكاش (عشان الواجهة تعرف تعرض شارة "بيانات محفوظة")
+  bool lastQueryFromCache = false;
 
   ApiClient(this.baseUrl, {this.token});
 
@@ -172,24 +177,46 @@ class ApiClient {
   static final _readOnly =
       RegExp(r'^\s*(select|with|pragma)\b', caseSensitive: false);
 
+  /// ✅ الاستعلام مع كاش محلي — لو النت قطع يرجع آخر نسخة محفوظة
   Future<List<Map<String, dynamic>>> query(String sql,
       [List<dynamic> params = const []]) async {
     if (!_readOnly.hasMatch(sql)) {
       throw ApiException('تم منع أمر غير قرائي — التطبيق يعمل للقراءة فقط.');
     }
-    final r = await _send('POST', _target('/api/server/query'), body: {
-      'sql': sql,
-      'params': params,
-    });
-    final m = Map<String, dynamic>.from(r as Map);
-    if (m['success'] != true) {
-      throw ApiException((m['error'] ?? 'فشل الاستعلام').toString());
+
+    lastQueryFromCache = false;
+
+    try {
+      final r = await _send('POST', _target('/api/server/query'), body: {
+        'sql': sql,
+        'params': params,
+      });
+      final m = Map<String, dynamic>.from(r as Map);
+      if (m['success'] != true) {
+        throw ApiException((m['error'] ?? 'فشل الاستعلام').toString());
+      }
+      final data = m['data'];
+      List<Map<String, dynamic>> result;
+      if (data is List) {
+        result = data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      } else {
+        result = const [];
+      }
+
+      // ✅ حفظ في الكاش (في الخلفية — مش بيأخر الواجهة)
+      SecureStorage.cacheQuery(sql, params, data);
+
+      return result;
+    } catch (e) {
+      // ✅ لو فشل الشبكة → جرب الكاش
+      final cached = await SecureStorage.loadCachedQuery(sql, params);
+      if (cached != null && cached is List) {
+        lastQueryFromCache = true;
+        return cached.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      }
+      // لو مفيش كاش → ارمي الخطأ الأصلي
+      rethrow;
     }
-    final data = m['data'];
-    if (data is List) {
-      return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-    }
-    return const [];
   }
 
   /// حل كود الفرع / مفتاح الترخيص عبر السحابة

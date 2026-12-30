@@ -6,6 +6,7 @@ import 'fmt.dart';
 import 'models.dart';
 import 'ops_repo.dart';
 import 'repo.dart';
+import 'secure_storage.dart';
 
 class UserProfile {
   final int id;
@@ -88,6 +89,19 @@ class Session extends ChangeNotifier {
         await sp.remove(_k);
       }
     }
+
+    // ✅ لو مفيش جلسة محفوظة، جرب كود الفرع المحفوظ
+    if (!signedIn && !demo) {
+      final savedBranch = await SecureStorage.getBranchCode();
+      if (savedBranch != null && savedBranch.isNotEmpty) {
+        credential = savedBranch;
+        final savedUrl = await SecureStorage.getServerUrl();
+        if (savedUrl != null && savedUrl.isNotEmpty) {
+          baseUrl = savedUrl;
+        }
+      }
+    }
+
     bootstrapped = true;
     notifyListeners();
   }
@@ -147,6 +161,13 @@ class Session extends ChangeNotifier {
       knownUsers = users.map((e) => (e['username'] ?? '').toString()).toList();
       settings = sets;
       api = client;
+
+      // ✅ حفظ كود الفرع + الرابط بشكل دائم
+      if (cred.isNotEmpty) {
+        await SecureStorage.saveBranchCode(cred);
+      }
+      await SecureStorage.saveServerUrl(url);
+
       busy = false; notifyListeners();
       return {'url': url, 'tenant': tenantName, 'users': knownUsers};
     } catch (e) {
@@ -178,6 +199,13 @@ class Session extends ChangeNotifier {
         'credential': credential, 'tenant': tenantName, 'tenantId': tid,
         'user': user!.toJson(), 'perms': perms.toList(), 'settings': settings,
       });
+
+      // ✅ حفظ بيانات الدخول لو "تذكرني" مفعّل
+      final remember = await SecureStorage.getRememberMe();
+      if (remember) {
+        await SecureStorage.saveCredentials(username, password);
+      }
+
       busy = false; notifyListeners();
     } catch (e) {
       busy = false; error = e.toString(); notifyListeners(); rethrow;
@@ -197,12 +225,28 @@ class Session extends ChangeNotifier {
     } catch (_) { return {}; }
   }
 
+  /// ✅ تسجيل الخروج — يمسح الجلسة فقط، كود الفرع يفضل محفوظ
   Future<void> signOut() async {
     final sp = await SharedPreferences.getInstance();
     await sp.remove(_k);
     api?.close();
     api = null; repo = null; ops = null; user = null; perms = {};
     demo = false; tenantName = ''; settings = {};
+
+    // ✅ كود الفرع والرابط يفضلوا محفوظين — مش بنمسحهم
+    // بس نمسح الكاش عشان لو دخل مستخدم تاني يشوف بياناته
+    await SecureStorage.clearCache();
+
+    // ✅ استرجع كود الفرع المحفوظ عشان شاشة الدخول تلاقيه
+    final savedBranch = await SecureStorage.getBranchCode();
+    if (savedBranch != null && savedBranch.isNotEmpty) {
+      credential = savedBranch;
+    }
+    final savedUrl = await SecureStorage.getServerUrl();
+    if (savedUrl != null && savedUrl.isNotEmpty) {
+      baseUrl = savedUrl;
+    }
+
     notifyListeners();
   }
 
